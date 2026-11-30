@@ -5,7 +5,7 @@ import { findUndefinedKeys, findUnusedVariables, renameKeyInContent } from '../l
 import { VARIABLE_TYPES, createVariable } from '../lib/variableTypes';
 import { uid } from '../lib/id';
 import { Icon, type IconName } from './Icon';
-import { TagInput } from './ui';
+import { Select, TagInput } from './ui';
 import { VariableEditor } from './VariableEditor';
 
 interface Props {
@@ -154,20 +154,14 @@ export function TemplateEditor({ template }: Props) {
                 <Icon name="folder" size={13} />
                 分类
               </label>
-              <select
-                className="select"
+              <Select
                 value={template.categoryId ?? ''}
-                onChange={(e) =>
-                  updateTemplate(template.id, { categoryId: e.target.value || null })
-                }
-              >
-                <option value="">未分类</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => updateTemplate(template.id, { categoryId: v || null })}
+                options={[
+                  { value: '', label: '未分类' },
+                  ...categories.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+              />
             </div>
             <div className="field">
               <label className="field__label">

@@ -4,7 +4,7 @@ import { exportToFile, importFromFile } from '../lib/storage';
 import { relativeTime } from '../lib/query';
 import type { ImportMode, ThemePreference, VersionEntry } from '../types';
 import { Icon } from './Icon';
-import { ConfirmDialog, Modal, Switch } from './ui';
+import { ConfirmDialog, Modal, Select, Switch } from './ui';
 
 /** 版本时间格式化（本地时区，YYYY-MM-DD HH:mm:ss） */
 function formatVersionDate(n: number): string {
@@ -62,9 +62,7 @@ export function SettingsModal() {
   const [connMsg, setConnMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [showPwd, setShowPwd] = useState(false);
   const [selectedVersion, setSelectedVersion] = useState('');
-  const [versionMenuOpen, setVersionMenuOpen] = useState(false);
   const pendingImport = useRef<{ name: string; content: string } | null>(null);
-  const versionSelectRef = useRef<HTMLDivElement | null>(null);
   const [askMode, setAskMode] = useState(false);
   const [clearAsk, setClearAsk] = useState(false);
 
@@ -85,25 +83,6 @@ export function SettingsModal() {
       setSelectedVersion(syncVersions[0].path);
     }
   }, [syncVersions, selectedVersion]);
-
-  // 历史版本自定义下拉：点击外部或按 Esc 关闭
-  useEffect(() => {
-    if (!versionMenuOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (versionSelectRef.current && !versionSelectRef.current.contains(e.target as Node)) {
-        setVersionMenuOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setVersionMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [versionMenuOpen]);
 
   const close = () => setSettingsOpen(false);
 
@@ -465,47 +444,17 @@ export function SettingsModal() {
                   </div>
                 ) : (
                   <>
-                    <div className="version-select" ref={versionSelectRef}>
-                      <button
-                        type="button"
-                        className="select version-select__trigger"
-                        onClick={() => !syncBusy && setVersionMenuOpen((o) => !o)}
-                        disabled={syncBusy}
-                        aria-haspopup="listbox"
-                        aria-expanded={versionMenuOpen}
-                      >
-                        <span className="version-select__value">
-                          {selectedVersion
-                            ? versionLabel(
-                                syncVersions.find((v) => v.path === selectedVersion) ?? syncVersions[0],
-                              )
-                            : '请选择版本'}
-                        </span>
-                        <Icon name="chevronDown" size={13} className="version-select__chevron" />
-                      </button>
-                      {versionMenuOpen && (
-                        <div className="version-select__menu" role="listbox">
-                          {syncVersions.map((v: VersionEntry) => (
-                            <button
-                              type="button"
-                              key={v.path}
-                              role="option"
-                              aria-selected={v.path === selectedVersion}
-                              className={
-                                'version-select__option' +
-                                (v.path === selectedVersion ? ' is-selected' : '')
-                              }
-                              onClick={() => {
-                                setSelectedVersion(v.path);
-                                setVersionMenuOpen(false);
-                              }}
-                            >
-                              {versionLabel(v)}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <Select
+                      value={selectedVersion}
+                      onChange={setSelectedVersion}
+                      options={syncVersions.map((v: VersionEntry) => ({
+                        value: v.path,
+                        label: versionLabel(v),
+                      }))}
+                      placeholder="请选择版本"
+                      disabled={syncBusy}
+                      ariaLabel="历史版本"
+                    />
                     <button
                       className="btn"
                       onClick={handleRestore}

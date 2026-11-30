@@ -3,7 +3,7 @@ import type { TemplateVariable, VariableType } from '../types';
 import { slugifyKey, uid } from '../lib/id';
 import { VARIABLE_TYPES, migrateVariableType, newOption, typeLabel } from '../lib/variableTypes';
 import { Icon, type IconName } from './Icon';
-import { Switch } from './ui';
+import { Select, Switch } from './ui';
 
 interface Props {
   variable: TemplateVariable;
@@ -361,28 +361,22 @@ export function VariableEditor({
             <div className="field-row">
               <div className="field">
                 <label className="field__label">日期格式</label>
-                <select
-                  className="select"
+                <Select
                   value={variable.dateFormat ?? 'YYYY-MM-DD'}
-                  onChange={(e) => patch({ dateFormat: e.target.value })}
-                >
-                  {DATE_FORMATS.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => patch({ dateFormat: v })}
+                  options={DATE_FORMATS.map((f) => ({ value: f, label: f }))}
+                />
               </div>
               <div className="field">
                 <label className="field__label">默认值</label>
-                <select
-                  className="select"
+                <Select
                   value={variable.defaultValue === 'today' ? 'today' : 'empty'}
-                  onChange={(e) => patch({ defaultValue: e.target.value === 'today' ? 'today' : '' })}
-                >
-                  <option value="today">今天</option>
-                  <option value="empty">留空</option>
-                </select>
+                  onChange={(v) => patch({ defaultValue: v === 'today' ? 'today' : '' })}
+                  options={[
+                    { value: 'today', label: '今天' },
+                    { value: 'empty', label: '留空' },
+                  ]}
+                />
               </div>
             </div>
           )}
@@ -410,18 +404,14 @@ export function VariableEditor({
           {variable.type === 'select' && (
             <div className="field">
               <label className="field__label">默认选中</label>
-              <select
-                className="select"
+              <Select
                 value={typeof variable.defaultValue === 'string' ? variable.defaultValue : ''}
-                onChange={(e) => patch({ defaultValue: e.target.value })}
-              >
-                <option value="">（不预选）</option>
-                {options.map((o) => (
-                  <option key={o.id} value={o.value || o.label}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => patch({ defaultValue: v })}
+                options={[
+                  { value: '', label: '不预选' },
+                  ...options.map((o) => ({ value: o.value || o.label, label: o.label })),
+                ]}
+              />
             </div>
           )}
 

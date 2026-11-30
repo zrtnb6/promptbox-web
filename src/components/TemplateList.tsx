@@ -3,7 +3,7 @@ import { useApp } from '../store/useApp';
 import { contentPreview, filterTemplates, relativeTime } from '../lib/query';
 import type { SortKey } from '../types';
 import { Icon } from './Icon';
-import { EmptyState } from './ui';
+import { EmptyState, Select } from './ui';
 
 const SORT_LABELS: { value: SortKey; label: string }[] = [
   { value: 'updated', label: '最近修改' },
@@ -59,19 +59,15 @@ export function TemplateList() {
             {query ? `搜索到 ${list.length} 个` : `${list.length} 个模板`}
           </div>
         </div>
-        <select
-          className="select select--sm"
+        <Select
+          small
           value={sort}
-          onChange={(e) => setSort(e.target.value as SortKey)}
+          onChange={(v) => setSort(v as SortKey)}
+          options={SORT_LABELS}
           title="排序方式"
+          ariaLabel="排序方式"
           disabled={filter.kind === 'recent'}
-        >
-          {SORT_LABELS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        />
       </header>
 
       <div className="list-pane__scroll">

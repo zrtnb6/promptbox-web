@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react';
 import { Icon, type IconName } from './Icon';
 
 // ------------------------------------------------------------------ Modal
@@ -78,6 +84,197 @@ export function Switch({ checked, onChange, label, id }: SwitchProps) {
       </span>
       {label != null && <span>{label}</span>}
     </label>
+  );
+}
+
+// ------------------------------------------------------------------ 下拉选择
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+interface SelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: SelectOption[];
+  /** 未选择时的灰色提示 */
+  placeholder?: string;
+  /** 再次点击已选项会清空；用于「可以不选」的变量 */
+  clearable?: boolean;
+  id?: string;
+  autoFocus?: boolean;
+  disabled?: boolean;
+  /** 紧凑尺寸，用于列表头等窄位置 */
+  small?: boolean;
+  title?: string;
+  ariaLabel?: string;
+}
+
+/**
+ * 自绘下拉。原生 select 的弹层样式跟随系统，且没法「再点一次取消选择」，
+ * 所以这里接管弹层：点击已选项即回到未选择状态。
+ */
+export function Select({
+  value,
+  onChange,
+  options,
+  placeholder = '未选择',
+  clearable,
+  id,
+  autoFocus,
+  disabled,
+  small,
+  title,
+  ariaLabel,
+}: SelectProps) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const [dropUp, setDropUp] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  const currentIndex = options.findIndex((o) => o.value === value);
+  const current = currentIndex >= 0 ? options[currentIndex] : null;
+
+  const close = () => {
+    setOpen(false);
+    setActive(-1);
+  };
+
+  const openMenu = () => {
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (rect) {
+      const below = window.innerHeight - rect.bottom;
+      setDropUp(below < 200 && rect.top > below);
+    }
+    setActive(currentIndex >= 0 ? currentIndex : 0);
+    setOpen(true);
+    requestAnimationFrame(() => {
+      menuRef.current
+        ?.querySelector<HTMLElement>('.select-option.is-active')
+        ?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  const pick = (opt: SelectOption) => {
+    if (clearable && opt.value === value) {
+      onChange('');
+      close();
+      return;
+    }
+    onChange(opt.value);
+    close();
+  };
+
+  // 点击外部收起
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open]);
+
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key === 'Escape') {
+      if (open) {
+        e.preventDefault();
+        close();
+        btnRef.current?.focus();
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) {
+        openMenu();
+        return;
+      }
+      const step = e.key === 'ArrowDown' ? 1 : -1;
+      setActive((i) => Math.min(Math.max(i + step, 0), options.length - 1));
+      requestAnimationFrame(() => {
+        menuRef.current
+          ?.querySelector<HTMLElement>('.select-option.is-active')
+          ?.scrollIntoView({ block: 'nearest' });
+      });
+      return;
+    }
+    if (open && (e.key === 'Home' || e.key === 'End')) {
+      e.preventDefault();
+      setActive(e.key === 'Home' ? 0 : options.length - 1);
+      return;
+    }
+    if (open && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      const opt = options[active];
+      if (opt) pick(opt);
+      return;
+    }
+    if (open && e.key === 'Tab') close();
+  };
+
+  return (
+    <div
+      className={`select-field${small ? ' select-field--sm' : ''}`}
+      ref={wrapRef}
+      onKeyDown={onKeyDown}
+    >
+      <button
+        type="button"
+        id={id}
+        ref={btnRef}
+        className={`select-btn${small ? ' select-btn--sm' : ''}`}
+        disabled={disabled}
+        title={title}
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        autoFocus={autoFocus}
+        onClick={() => (open ? close() : openMenu())}
+      >
+        <span className={`select-btn__value${current ? '' : ' is-placeholder'}`}>
+          {current ? current.label : placeholder}
+        </span>
+        <Icon name="chevronDown" size={13} className="select-btn__chevron" />
+      </button>
+      {open && (
+        <div
+          className={`select-menu${dropUp ? ' select-menu--up' : ''}`}
+          role="listbox"
+          ref={menuRef}
+          tabIndex={-1}
+        >
+          {options.length === 0 && <div className="select-menu__empty">没有可选项</div>}
+          {options.map((opt, i) => {
+            const selected = opt.value === value;
+            return (
+              <button
+                type="button"
+                key={opt.value}
+                role="option"
+                tabIndex={-1}
+                aria-selected={selected}
+                className={
+                  'select-option' +
+                  (selected ? ' is-selected' : '') +
+                  (i === active ? ' is-active' : '')
+                }
+                title={clearable && selected ? '再次点击取消选择' : undefined}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(opt)}
+              >
+                <span className="select-option__label">{opt.label}</span>
+                <Icon name="check" size={13} className="select-option__check" />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }
 

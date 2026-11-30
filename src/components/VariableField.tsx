@@ -1,6 +1,6 @@
 import type { TemplateVariable, VariableValue } from '../types';
 import { optionValue } from '../lib/template';
-import { Switch } from './ui';
+import { Select, Switch } from './ui';
 
 interface Props {
   variable: TemplateVariable;
@@ -27,18 +27,15 @@ function YearSelect({ id, value, onChange, autoFocus, required }: {
   const yearMatch = /^(\d{4})/.exec(rawVal);
   const current = yearMatch ? yearMatch[1] : '';
   return (
-    <select
+    <Select
       id={id}
-      className="select"
-      autoFocus={autoFocus}
       value={current}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {!required && <option value=""> </option>}
-      {years.map((y) => (
-        <option key={y} value={String(y)}>{y}</option>
-      ))}
-    </select>
+      onChange={(v) => onChange(v)}
+      options={years.map((y) => ({ value: String(y), label: String(y) }))}
+      placeholder="选择年份"
+      clearable={!required}
+      autoFocus={autoFocus}
+    />
   );
 }
 
@@ -67,20 +64,16 @@ export function VariableField({ variable, value, onChange, autoFocus }: Props) {
       const options = variable.options ?? [];
       const current = typeof value === 'string' ? value : '';
       return (
-        <select
+        <Select
           id={id}
-          className="select"
           value={current}
+          onChange={(v) => onChange(v)}
+          options={options.map((opt) => ({ value: optionValue(opt), label: opt.label }))}
+          placeholder={options.length ? '未选择' : '尚未配置选项'}
+          clearable={!variable.required}
+          disabled={options.length === 0}
           autoFocus={autoFocus}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          {!variable.required && <option value=""> </option>}
-          {options.map((opt) => (
-            <option key={opt.id} value={optionValue(opt)}>
-              {opt.label}
-            </option>
-          ))}
-        </select>
+        />
       );
     }
 
