@@ -1,31 +1,20 @@
-# PromptBox · 纯 Web 版 AI 提示词模板管理器
+# PromptBox
 
-> 一个本地优先、零后端、可直接部署到 **Cloudflare Pages** 的 AI 提示词 / 模板管理工具。
-> 支持变量占位、分类管理、实时预览、JSON 导入导出，以及通过 **WebDAV** 把数据同步到任意私有云盘或服务器。
+纯 Web 版的 AI 提示词模板管理器。本地优先、没有后端，数据存在浏览器里，也可以同步到自己的 WebDAV 云盘。部署方式是一个静态站点，放 Cloudflare Pages、Nginx 或者任意对象存储都能跑。
 
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy%20to-Cloudflare%20Pages-F38020?style=for-the-badge&logo=cloudflare)](https://deploy.workers.cloudflare.com/?repository=https://github.com/zrtnb6/promptbox-web)
 
----
+## 功能
 
-## ✨ 功能特性
+- **模板管理**：新建、编辑、删除、收藏，按分类、标签、收藏、最近使用筛选，支持全文搜索。
+- **变量占位**：正文里写 `{{变量名}}`，使用时在表单里逐项填写，实时拼成最终文本。变量有 7 种类型：单行文本、多行文本、下拉单选、多选、开关、数字、日期。
+- **条件块**：`{{#if 变量}}…{{/if}}`、`{{#unless 变量}}…{{/unless}}`、`{{else}}`。变量没填或开关关掉时，整段内容不输出。
+- **实时预览**：填变量时同步显示拼装结果，可直接复制。
+- **主题**：跟随系统、浅色、深色三档，强调色有蓝、绿、青、紫、玫红、橙、石墨 7 种。
+- **导入导出**：JSON 导出备份、导入恢复。导入时可选合并或替换。
+- **WebDAV 同步**：上传、拉取、从历史快照恢复。账号密码只存在本机，不会写进同步文件。
 
-- **模板管理**：新建 / 编辑 / 删除 / 收藏提示词模板，支持分类与搜索。
-- **变量占位**：在模板中使用 `{{变量名}}`，使用时逐个填写，自动拼成最终文本。
-  - 支持多种变量类型：文本、多行文本、下拉选择、数字等。
-- **实时预览**：填写变量时即时看到最终拼装结果，一键复制。
-- **分类与标签**：自由组织模板，侧边栏快速筛选。
-- **主题与强调色**：内置浅色 / 深色，7 种单色强调色可选。
-- **JSON 导入导出**：随时备份、迁移你的全部数据。
-- **WebDAV 云端同步（重点）**：
-  - 把数据同步到任意支持 WebDAV 的服务（Nextcloud、群晖 NAS、InfiniCLOUD、自建等）。
-  - **上传**：把本机数据写到云端；**拉取**：把云端数据合并回本机。
-  - **历史版本**：云端保留最近 10 个快照，满了自动删除最早的，可随时恢复。
-  - 账号密码 **仅存本机**，不会发往任何第三方。
-
-
----
-
-## 🖼 截图
+## 截图
 
 <div align="center">
   <p><strong>主界面</strong></p>
@@ -41,9 +30,7 @@
   <img src="./screenshots/webdav.png" width="80%" alt="WebDAV 同步"/>
 </div>
 
----
-
-## 🛠 技术栈
+## 技术栈
 
 | 层 | 技术 |
 | --- | --- |
@@ -51,108 +38,114 @@
 | 构建工具 | Vite 8 |
 | 状态管理 | Zustand |
 | 语言 | TypeScript |
-| 同步协议 | WebDAV（fetch 原生实现，零依赖） |
-| 部署目标 | Cloudflare Pages（静态站点） |
+| 同步协议 | WebDAV（原生 fetch 实现，无第三方依赖） |
+| 部署目标 | 静态站点（Cloudflare Pages 等） |
 
----
+## 模板语法
 
-## 🚀 一键部署到 Cloudflare Pages
+变量用 `{{key}}` 插入，条件块按变量是否有值决定输出哪一段：
 
-本项目是**纯静态站点**，部署到 Cloudflare Pages 后，其他用户访问即用，无需任何服务器。
+```
+把下面这段文字改写成{{语气}}，读者是{{读者画像}}。
+{{#if 限制字数}}控制在 {{字数}} 字以内。{{/if}}
+{{#if 需要示例}}给出一个示例。{{else}}不用示例。{{/if}}
+```
 
-### 方式一：手动Fork本项目部署
+占位符名支持字母、数字、下划线、连字符和中文，中间不带空格。改变量名时，正文里的 `{{旧名}}`、`{{#if 旧名}}`、`{{#unless 旧名}}` 会一起改掉。
 
-1. Fork本项目
-2. 登录 [Cloudflare 控制台](https://dash.cloudflare.com/)。
-3. 左侧进入 **Workers 和 Pages** → 点击 **创建应用程序** → 选择 **部署 Pages** 。
-4. 选择 **导入现有 Git 存储库**（或「直接拖放上传」也可，但 Git 方式可自动持续部署）。
-5. **构建设置**保持如下：
+## 本地运行
+
+```bash
+npm install
+npm run dev        # 开发服务器，默认 http://localhost:5173
+npm run build      # 类型检查 + 生产构建，产物在 dist/
+npm run preview    # 本地预览构建产物
+```
+
+`dist/` 是纯静态文件，可以直接交给 Nginx、Apache、对象存储 + CDN 或 GitHub Pages。
+
+## 部署到 Cloudflare Pages
+
+### 方式一：Fork 后连接 Git 仓库
+
+1. Fork 本仓库。
+2. 登录 [Cloudflare 控制台](https://dash.cloudflare.com/)，左侧进入 **Workers 和 Pages** → **创建应用程序** → **部署 Pages**。
+3. 选择 **导入现有 Git 存储库**。也可以用「直接拖放上传」，但 Git 方式能持续自动部署。
+4. 构建配置按下表填写：
+
    | 项目 | 值 |
    | --- | --- |
    | 框架预设 | `Vite` |
    | 构建命令 | `npm run build` |
    | 输出目录 | `dist` |
-   | 构建系统版本 | 最新（或按需指定 Node 20+） |
-6. 点击 **保存并部署**。几十秒后，Cloudflare 会给你一个 `*.pages.dev` 域名，打开即用。
-7. （可选）在 **自定义域** 里绑定你自己的域名。
+   | 构建系统版本 | 最新（需要 Node 20 或更高） |
 
-> 💡 之后你（或他人）只要 `git push` 更新本仓库，Cloudflare 会自动重新构建部署，无需任何手动操作。
+5. 点击 **保存并部署**。构建完成后会拿到一个 `*.pages.dev` 域名，打开就能用。
+6. 需要自己的域名时，在 **自定义域** 里绑定。
 
-### 方式二：使用 Wrangler 命令行部署
+之后向本仓库 `git push`，Cloudflare 会自动重新构建，不需要手动操作。
+
+### 方式二：Wrangler 命令行
 
 ```bash
-# 安装依赖
 npm install
-
-# 本地预览构建产物
-npm run build && npm run preview
-
-# 部署到 Cloudflare Pages（需先登录：npx wrangler login）
+npm run build && npm run preview   # 先本地确认构建产物
+npx wrangler login                 # 首次需要登录
 npx wrangler pages deploy dist
 ```
 
----
-
-## 💻 本地开发 / 自托管
-
-```bash
-# 1. 安装依赖
-npm install
-
-# 2. 启动开发服务器（默认 http://localhost:5173）
-npm run dev
-
-# 3. 生产构建（产物在 dist/）
-npm run build
-
-# 4. 预览生产构建
-npm run preview
-```
-
-`dist/` 是纯静态文件，可直接丢到任意静态服务器（Nginx、Apache、对象存储 + CDN、GitHub Pages 等）。
-
----
-
-## ⚙️ 配置说明
+## 配置说明
 
 ### 数据存储
 
-- 纯 Web 版数据保存在 **浏览器 localStorage**（键名 `promptbox.data`）。
-- 优点：零后端、隐私好；缺点：换浏览器 / 清缓存会丢失，所以请善用 **JSON 导出** 备份，或用下面的 **WebDAV 同步** 做云端备份。
+数据存在浏览器 localStorage，键名 `promptbox.data`；主题和强调色另存一份 `promptbox.ui`，供页面首帧读取，避免刷新闪白。
 
-### WebDAV 同步（重要）
+好处是没有后端、数据不出本机；代价是换浏览器或清缓存会丢。想留住数据，用 JSON 导出备份，或者配好下面的 WebDAV 同步。
 
-在「设置 → 云端同步（WebDAV）」中填写：
+### WebDAV 同步
+
+在「设置 → 云端同步（WebDAV）」里填写：
 
 | 字段 | 说明 | 示例 |
 | --- | --- | --- |
 | 服务器地址 | WebDAV 根地址 | `https://dav.example.com` |
-| 用户名 | WebDAV 账号 | `yourname` |
-| 密码 | WebDAV 密码 | `********` |
-| 远端文件路径 | 云端保存的文件路径 | `/promptbox/promptbox.json` |
-| 远端历史版本路径 | 云端保存的历史版本 | `/promptbox/versions/` |
+| 账号 | WebDAV 用户名 | `yourname` |
+| 密码 | WebDAV 密码 | — |
+| 远端文件路径 | 数据文件在云端的路径 | `/promptbox/promptbox.json` |
 
-开启后会：
-- **上传**：本机 → 云端（同时写入 `versions/` 历史快照）。
-- **拉取**：云端 → 本机（按字段合并，不覆盖本地独有内容）。
-- **历史版本**：下拉选择任意历史快照一键恢复。
+打开总开关后，可以对单个配置点「测试连接」「上传」「拉取」。另有「改动后自动同步」开关，关掉就只在手动点上传或拉取时才同步。
 
-#### ⚠️ 浏览器跨域（CORS）注意事项
+- **上传**：本机数据写到云端，同时在远端文件所在目录的 `versions/` 下留一个快照。
+- **拉取**：把云端数据按字段合并回本机，不覆盖本地独有的内容。
+- **历史版本**：`versions/` 最多保留 10 个快照，超出后删掉最早的。在设置页可以选任一快照恢复。
 
-因为本应用运行在你的网页域名（如 `xxx.pages.dev`）下，浏览器向 WebDAV 服务器发请求属于**跨域请求**。若同步时报 `CORS` / `Failed to fetch`：
+账号密码只存本机 localStorage，不进同步文件，也不发往任何第三方。
 
-- 需要在你的 WebDAV 服务端放开 CORS：允许来源填你的站点域名（或 `*` 仅测试用）；
-- 并允许以下请求方法与请求头：`GET`、`PUT`、`PROPFIND`、`DELETE`，以及请求头 `Authorization`、`Depth`、`Content-Type`。
+### 跨域（CORS）
 
-> 若你的网盘不支持 CORS，可改用「JSON 导出 / 导入」手动备份，或把数据放在同源代理后面。
+应用跑在你的站点域名下（比如 `xxx.pages.dev`），向 WebDAV 服务器发请求属于跨域请求。同步时报 `CORS` 或 `Failed to fetch`，需要在 WebDAV 服务端放开：
 
----
+- 允许来源填你的站点域名（测试阶段可以填 `*`）；
+- 允许方法：`GET`、`PUT`、`PROPFIND`、`DELETE`；
+- 允许请求头：`Authorization`、`Depth`、`Content-Type`。
 
-## 📁 目录结构
+网盘不支持 CORS 时，改用 JSON 导入导出手动备份，或者把请求放到同源的反向代理后面。
+
+## 快捷键
+
+| 快捷键 | 作用 |
+| --- | --- |
+| `Ctrl/⌘ + K` | 聚焦搜索框 |
+| `Ctrl/⌘ + N` | 新建模板 |
+| `Ctrl/⌘ + B` | 展开或收起侧栏 |
+| `Ctrl/⌘ + E` | 进入编辑 |
+| `Ctrl/⌘ + Shift + P` | 打开「快速使用」弹窗 |
+
+## 目录结构
 
 ```
 promptbox/
-├── index.html            # 入口 HTML（含首帧主题防闪白脚本）
+├── index.html            # 入口 HTML，含首帧主题脚本
 ├── package.json
 ├── vite.config.ts        # 静态站点构建配置
 ├── wrangler.toml         # Cloudflare Pages 配置
@@ -160,31 +153,31 @@ promptbox/
 └── src/
     ├── main.tsx
     ├── App.tsx
-    ├── components/        # UI 组件（设置、模板列表/编辑器、运行器、图标等）
-    ├── lib/               # 业务逻辑（storage / webdav / sync / template 等）
-    ├── store/             # Zustand 全局状态
-    ├── styles/            # 设计令牌 + 全局样式
+    ├── components/       # 设置、模板列表、编辑器、运行器、图标等
+    ├── lib/              # storage / webdav / sync / template 等业务逻辑
+    ├── store/            # Zustand 全局状态
+    ├── styles/           # 设计令牌与全局样式
     └── types.ts
 ```
 
----
+## 常见问题
 
-## ❓ 常见问题
+**部署后打开是空白页？**
 
-**Q：部署后打开是空白页？**
-A：确认构建命令为 `npm run build`、输出目录为 `dist`。本项目 `vite.config.ts` 已设 `base: './'`，子路径托管也正常。
+检查构建命令是否为 `npm run build`、输出目录是否为 `dist`。`vite.config.ts` 里已设 `base: './'`，放在子路径下也能正常加载。
 
-**Q：数据存在哪里？会泄露吗？**
-A：仅存浏览器 localStorage 与你自己配置的 WebDAV 云端。WebDAV 账号密码只保存在本机，不上传任何服务器。
+**数据存在哪里，会不会泄露？**
 
-**Q：能多人协同吗？**
-A：WebDAV 同步是「本机 ↔ 你的私有云盘」的备份式同步，非实时多人协作。多人共享同一 WebDAV 路径时，「拉取」会做字段合并。
+只在浏览器 localStorage 和你自己配置的 WebDAV 服务器上。WebDAV 账号密码不出本机。
 
-**Q：想改名字 / 图标 / 加功能？**
-A：直接 fork 本仓库修改即可。纯前端项目，改完 `git push`，Cloudflare 自动重新部署。
+**能多人协同吗？**
 
----
+不能实时协同。WebDAV 同步是本机与自己云盘之间的备份式同步。多台设备指向同一个远端路径时，「拉取」会按字段合并，同一模板冲突时以 `updatedAt` 较新的为准。删除操作目前不会同步。
 
-## 📄 License
+**想改名、换图标、加功能？**
 
-MIT —— 随意使用、修改、再分发。
+Fork 后直接改。纯前端项目，`git push` 之后 Cloudflare 会自动重新部署。
+
+## License
+
+MIT
