@@ -1,5 +1,7 @@
 # PromptBox
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 纯 Web 版的 AI 提示词模板管理器。本地优先、没有后端，数据存在浏览器里，也可以同步到自己的 WebDAV 云盘。部署方式是一个静态站点，放 Cloudflare Pages、Nginx 或者任意对象存储都能跑。
 
 [![Deploy to Cloudflare Pages](https://img.shields.io/badge/Deploy%20to-Cloudflare%20Pages-F38020?style=for-the-badge&logo=cloudflare)](https://deploy.workers.cloudflare.com/?repository=https://github.com/zrtnb6/promptbox-web)
@@ -180,4 +182,4 @@ Fork 后直接改。纯前端项目，`git push` 之后 Cloudflare 会自动重�
 
 ## License
 
-MIT
+[MITNC-1.0](LICENSE) © 2026 zrtnb6
